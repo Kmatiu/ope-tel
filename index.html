@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e5f55">
+<title>OPE TEL · Tests</title>
+<!-- Repo público en GitHub Pages: que no salga en buscadores aunque el enlace sea accesible. -->
+<meta name="robots" content="noindex, nofollow">
+<!-- Rutas relativas: en GitHub Pages la web vive en /ope-tel/, no en la raíz del dominio. -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<!-- iOS no usa el SVG para el icono de la pantalla de inicio: necesita un PNG. -->
+<link rel="apple-touch-icon" href="icono-180.png">
+<meta name="apple-mobile-web-app-title" content="OPE TEL">
+<style>
+:root {
+  --escala: 1;
+  --fondo: #f4f1ea;
+  --papel: #fffdf8;
+  --tinta: #1f2a2e;
+  --suave: #5d6a6e;
+  --linea: #ddd6c8;
+  --acento: #0e5f55;
+  --acento-claro: #d9ece7;
+  --ok: #1d7a3e;
+  --ok-fondo: #e1f3e6;
+  --mal: #b3261e;
+  --mal-fondo: #fbe5e3;
+  --aviso: #8a5a00;
+  --aviso-fondo: #fdf0d2;
+  --radio: 14px;
+  --sombra: 0 1px 2px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #141a1c; --papel: #1d2528; --tinta: #e8ecea; --suave: #a2aeac; --linea: #34403f;
+    --acento: #5cc0ae; --acento-claro: #1f3a36; --ok: #6fd08f; --ok-fondo: #1b3424;
+    --mal: #ff8a80; --mal-fondo: #3f2120; --aviso: #f3c46b; --aviso-fondo: #3a3020;
+    --sombra: none;
+  }
+}
+* { box-sizing: border-box; }
+/* El tamaño de letra cuelga de --escala: todo lo demás va en rem para que crezca a la vez. */
+html { font-size: calc(16px * var(--escala)); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--fondo); color: var(--tinta);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.45;
+  min-height: 100svh;
+}
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, summary:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+.oculto { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+header.barra {
+  position: sticky; top: 0; z-index: 5; background: var(--acento); color: #fff;
+  padding: calc(env(safe-area-inset-top) + 8px) 12px 8px;
+  display: flex; align-items: center; gap: 8px;
+}
+header.barra h1 { font-size: 1.05rem; margin: 0; flex: 1; min-width: 0; font-weight: 650; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header.barra h1 button { background: none; border: 0; padding: 0; color: inherit; font-weight: inherit; }
+.herr { display: flex; gap: 6px; }
+.herr button {
+  background: rgba(255,255,255,.16); border: 0; color: #fff; border-radius: 10px;
+  min-width: 2.6rem; height: 2.4rem; padding: 0 .5rem; font-weight: 700;
+}
+.herr button[aria-pressed="true"] { background: rgba(255,255,255,.34); }
+@media (prefers-color-scheme: dark) { header.barra { color: #0b1a17; } .herr button { color: #0b1a17; background: rgba(0,0,0,.12); } .herr button[aria-pressed="true"]{ background: rgba(0,0,0,.25);} }
+
+main { max-width: 42rem; margin: 0 auto; padding: 14px 14px calc(env(safe-area-inset-bottom) + 7rem); }
+h2 { font-size: 1.25rem; margin: .4rem 0 .8rem; }
+h3 { font-size: 1rem; margin: 1.2rem 0 .5rem; color: var(--suave); text-transform: uppercase; letter-spacing: .05em; }
+
+.resumen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+.cifra { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); padding: 10px 6px; text-align: center; }
+.cifra b { display: block; font-size: 1.35rem; }
+.cifra span { font-size: .75rem; color: var(--suave); }
+
+.modos { display: grid; gap: 10px; }
+.modo {
+  display: flex; gap: 12px; align-items: center; text-align: left; width: 100%;
+  background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio);
+  padding: 14px; box-shadow: var(--sombra);
+}
+.modo .ico { font-size: 1.5rem; width: 2.4rem; text-align: center; flex: none; }
+.modo b { display: block; font-size: 1.02rem; }
+.modo small { color: var(--suave); font-size: .85rem; }
+.modo .num { margin-left: auto; background: var(--acento-claro); color: var(--acento); border-radius: 999px; padding: 2px 10px; font-weight: 700; font-size: .85rem; }
+.modo:disabled { opacity: .5; cursor: default; }
+
+.panel { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); padding: 14px; margin-bottom: 12px; }
+.fila { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  border: 1px solid var(--linea); background: var(--papel); border-radius: 999px; padding: .45rem .85rem;
+  font-size: .92rem; min-height: 2.5rem;
+}
+.chip[aria-pressed="true"] { background: var(--acento); color: #fff; border-color: var(--acento); }
+@media (prefers-color-scheme: dark) { .chip[aria-pressed="true"] { color: #0b1a17; } }
+.interruptor { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; }
+.interruptor small { display: block; color: var(--suave); }
+.nota-txt { color: var(--suave); font-size: .88rem; }
+
+.btn {
+  border: 0; border-radius: 12px; padding: .8rem 1.1rem; font-weight: 650; min-height: 3rem;
+  background: var(--acento); color: #fff;
+}
+@media (prefers-color-scheme: dark) { .btn { color: #0b1a17; } }
+.btn.sec { background: var(--acento-claro); color: var(--acento); }
+.btn.peligro { background: var(--mal-fondo); color: var(--mal); }
+.btn[disabled] { opacity: .45; cursor: default; }
+.ancho { width: 100%; }
+
+/* Barra inferior fija: el relleno se SUMA al área segura (max() la sustituiría). */
+.acciones {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 4;
+  background: color-mix(in srgb, var(--fondo) 92%, transparent);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  border-top: 1px solid var(--linea);
+  padding: 10px 12px calc(env(safe-area-inset-bottom) + 10px);
+}
+.acciones .dentro { max-width: 42rem; margin: 0 auto; display: flex; gap: 8px; align-items: center; }
+.acciones .dentro > .btn { flex: 1; }
+
+.cabeza-test { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: .9rem; color: var(--suave); }
+.progreso { flex: 1; height: 6px; background: var(--linea); border-radius: 99px; overflow: hidden; }
+.progreso i { display: block; height: 100%; background: var(--acento); width: 0; transition: width .2s; }
+.reloj { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--tinta); }
+.reloj.poco { color: var(--mal); }
+.etiquetas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.etq { font-size: .75rem; padding: 2px 8px; border-radius: 99px; background: var(--acento-claro); color: var(--acento); font-weight: 600; }
+.etq.imp { background: var(--aviso-fondo); color: var(--aviso); }
+.contexto { font-size: .88rem; background: var(--fondo); border-left: 3px solid var(--acento); padding: 8px 10px; border-radius: 6px; margin-bottom: 10px; color: var(--suave); }
+.contexto b { color: var(--tinta); }
+/* pre-line: los enunciados con tabla de resultados (dmg-04) traen saltos de línea. */
+.enunciado { font-size: 1.12rem; font-weight: 600; margin: 0 0 14px; outline: none; white-space: pre-line; }
+.opciones { display: grid; gap: 10px; list-style: none; padding: 0; margin: 0; }
+.opcion {
+  display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left;
+  border: 2px solid var(--linea); background: var(--papel); border-radius: 12px; padding: 12px;
+  min-height: 3.2rem; font-size: 1rem;
+}
+.opcion .letra {
+  flex: none; width: 1.8rem; height: 1.8rem; border-radius: 50%; display: grid; place-items: center;
+  background: var(--fondo); font-weight: 700; font-size: .9rem;
+}
+.opcion[aria-pressed="true"] { border-color: var(--acento); background: var(--acento-claro); }
+.opcion[aria-pressed="true"] .letra { background: var(--acento); color: #fff; }
+.opcion.ok { border-color: var(--ok); background: var(--ok-fondo); }
+.opcion.ok .letra { background: var(--ok); color: #fff; }
+.opcion.mal { border-color: var(--mal); background: var(--mal-fondo); }
+.opcion.mal .letra { background: var(--mal); color: #fff; }
+.opcion.apagada { opacity: .6; }
+.opcion[disabled] { cursor: default; color: inherit; }
+.opcion .nota-op { display: block; font-size: .85rem; color: var(--suave); margin-top: 4px; font-style: italic; }
+.explica { margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--fondo); border: 1px solid var(--linea); font-size: .95rem; }
+.explica .veredicto { font-weight: 750; margin-bottom: 4px; }
+.explica .veredicto.ok { color: var(--ok); } .explica .veredicto.mal { color: var(--mal); }
+.explica .meta { font-size: .78rem; color: var(--suave); margin-top: 8px; }
+.explica .revisar { font-size: .82rem; color: var(--aviso); margin-top: 6px; }
+.estrella { background: none; border: 1px solid var(--linea); border-radius: 10px; min-width: 3rem; min-height: 3rem; font-size: 1.3rem; }
+.estrella[aria-pressed="true"] { background: var(--aviso-fondo); border-color: var(--aviso); }
+
+.nota-grande { font-size: 3rem; font-weight: 800; text-align: center; margin: .2rem 0; }
+.nota-grande small { font-size: 1rem; color: var(--suave); font-weight: 500; }
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.trio .cifra b.ok { color: var(--ok); } .trio .cifra b.mal { color: var(--mal); }
+.repaso-item { border: 1px solid var(--linea); border-radius: 12px; background: var(--papel); margin-bottom: 8px; }
+.repaso-item summary { padding: 12px; list-style: none; display: flex; gap: 10px; cursor: pointer; }
+.repaso-item summary::-webkit-details-marker { display: none; }
+.repaso-item .marca { flex: none; font-weight: 800; width: 1.4rem; text-align: center; }
+.repaso-item .marca.ok { color: var(--ok); } .repaso-item .marca.mal { color: var(--mal); } .repaso-item .marca.bl { color: var(--suave); }
+.repaso-item .cuerpo { padding: 0 12px 12px; font-size: .92rem; }
+.repaso-item .cuerpo p { margin: .3rem 0; }
+
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.8rem, 1fr)); gap: 6px; }
+.rejilla button { min-height: 2.8rem; border-radius: 8px; border: 1px solid var(--linea); background: var(--papel); font-weight: 600; }
+.rejilla button.resp { background: var(--acento-claro); border-color: var(--acento); }
+.rejilla button.actual { outline: 3px solid var(--acento); }
+.rejilla button.marc { box-shadow: inset 0 -4px 0 var(--aviso); }
+
+.velo { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 20; display: grid; place-items: end center; }
+.dialogo {
+  background: var(--papel); width: 100%; max-width: 42rem; border-radius: 18px 18px 0 0;
+  padding: 18px 16px calc(env(safe-area-inset-bottom) + 16px); max-height: 85svh; overflow: auto;
+}
+.dialogo .fila { margin-top: 14px; } .dialogo .fila .btn { flex: 1; }
+
+.barra-tema { margin-bottom: 14px; }
+.barra-tema .tit { display: flex; justify-content: space-between; gap: 8px; font-size: .92rem; margin-bottom: 4px; }
+.barra-tema .pista { height: 10px; border-radius: 99px; background: var(--linea); overflow: hidden; display: flex; }
+.barra-tema .pista i.a { background: var(--ok); } .barra-tema .pista i.f { background: var(--mal); }
+
+.ficha { min-height: 14rem; }
+.figura { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 8px; }
+.figura svg { display: block; width: 100%; height: auto; max-height: 55svh; }
+.zona[data-acc] { cursor: pointer; }
+.zona .hueco { stroke-width: 3; transition: fill-opacity .15s; }
+.zona:focus { outline: none; }
+.zona:focus-visible .hueco { stroke: var(--acento); }
+.zona.sel .hueco { fill: var(--acento); fill-opacity: .18; stroke: var(--acento); }
+.zona.ok .hueco { fill: #1d7a3e; fill-opacity: .22; stroke: #1d7a3e; }
+.zona.mal .hueco { fill: #b3261e; fill-opacity: .22; stroke: #b3261e; }
+.supuesto { background: var(--aviso-fondo); border-radius: 12px; margin-bottom: 12px; font-size: .92rem; }
+.supuesto summary { padding: 10px 12px; font-weight: 700; color: var(--aviso); cursor: pointer; }
+.supuesto p { margin: 0; padding: 0 12px 12px; }
+.vacio { text-align: center; color: var(--suave); padding: 2rem 1rem; }
+</style>
+</head>
+<body>
+<header class="barra">
+  <h1><button type="button" data-acc="inicio">OPE TEL · Tests</button></h1>
+  <div class="herr">
+    <button type="button" data-acc="letra-menos" aria-label="Reducir tamaño de letra">A−</button>
+    <button type="button" data-acc="letra-mas" aria-label="Aumentar tamaño de letra">A+</button>
+    <button type="button" data-acc="sonido" id="btn-sonido" aria-pressed="false" aria-label="Sonido">🔇</button>
+  </div>
+</header>
+<main id="app" tabindex="-1"></main>
+<div id="aviso" class="oculto" aria-live="polite"></div>
+
+<script src="datos/preguntas.js"></script>
+<script src="js/logica.js"></script>
+<script>
+'use strict';
+const L = window.Logica;
+const esc = L.escapar;
+const TODAS = (window.BANCO && window.BANCO.preguntas) || [];
+const SUPUESTOS = (window.BANCO && window.BANCO.supuestos) || {};
+const FIGURAS = (window.BANCO && window.BANCO.figuras) || {};
+// Las repetidas en otro test solo cuentan en «Por tema»: en el resto saldrían dos veces.
+const BANCO = L.filtrar(TODAS, { sinDuplicadas: true });
+const PORID = new Map(TODAS.map(p => [p.id, p]));
+const TEMAS = [...new Set(TODAS.map(p => p.tema))];
+const SIN_CONV = '__ninguna';
+const CONVOCATORIAS = [...new Set(BANCO.map(p => p.convocatoria).filter(Boolean))].sort();
+const ESCALAS = [0.875, 1, 1.125, 1.25, 1.4, 1.6];
+// Hasta 10 opciones: algún test del autor llega a la (j) (p. ej. ihe-165).
+const LETRAS = 'abcdefghij';
+
+/* ---------- Almacenamiento: en navegación privada localStorage lanza, así que
+   todo pasa por aquí y cae a memoria si falla. ---------- */
+const Almacen = (() => {
+  const mem = {};
+  return {
+    leer(k, def) {
+      try { const v = localStorage.getItem(k); if (v !== null) return JSON.parse(v); } catch (e) { if (k in mem) return mem[k]; }
+      return k in mem ? mem[k] : def;
+    },
+    escribir(k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* queda en memoria */ } }
+  };
+})();
+let stats = Almacen.leer('optel.stats', {});
+let marcadas = new Set(Almacen.leer('optel.marcadas', []));
+const prefs = Object.assign({ escala: 1, sonido: false, n: 20, penalizacion: true, alFinal: false, supuestoAbierto: true }, Almacen.leer('optel.prefs', {}));
+const guardarStats = () => Almacen.escribir('optel.stats', stats);
+const guardarMarcadas = () => Almacen.escribir('optel.marcadas', [...marcadas]);
+const guardarPrefs = () => Almacen.escribir('optel.prefs', prefs);
+
+/* ---------- Letra y sonido ---------- */
+function aplicarEscala() {
+  document.documentElement.style.setProperty('--escala', ESCALAS[prefs.escala]);
+}
+let audio = null;
+function pitar(tipo) {
+  if (!prefs.sonido) return;
+  try {
+    // El AudioContext solo arranca tras un gesto del usuario; se crea al activar el sonido.
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    const notas = tipo === 'ok' ? [[660, 0], [880, .09]] : [[220, 0], [175, .11]];
+    const t0 = audio.currentTime;
+    for (const [f, d] of notas) {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = tipo === 'ok' ? 'sine' : 'triangle';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + d);
+      g.gain.exponentialRampToValueAtTime(0.12, t0 + d + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.16);
+      o.connect(g).connect(audio.destination);
+      o.start(t0 + d); o.stop(t0 + d + 0.18);
+    }
+  } catch (e) { /* sin audio: no es crítico */ }
+}
+function pintarBotonSonido() {
+  const b = document.getElementById('btn-sonido');
+  b.setAttribute('aria-pressed', String(prefs.sonido));
+  b.textContent = prefs.sonido ? '🔊' : '🔇';
+  b.setAttribute('aria-label', prefs.sonido ? 'Desactivar sonido' : 'Activar sonido');
+}
+function anunciar(t) { const a = document.getElementById('aviso'); a.textContent = ''; setTimeout(() => { a.textContent = t; }, 30); }
+
+/* ---------- Estado ---------- */
+const app = document.getElementById('app');
+let pantalla = 'inicio';
+let sesion = null;          // test o fichas en curso
+let cfg = null;             // configuración que se está editando
+let reloj = null;           // único intervalo del cronómetro
+let dialogo = null;         // { tipo, ... }
+
+function pararReloj() { if (reloj) { clearInterval(reloj); reloj = null; } }
+
+function ir(p, empujar = true) {
+  pantalla = p;
+  if (empujar && p !== 'inicio') history.pushState({ p }, '');
+  pintar();
+  window.scrollTo(0, 0);
+}
+
+/* ---------- Pintado ---------- */
+function pintar() {
+  const vistas = { inicio: vInicio, config: vConfig, test: vTest, resultado: vResultado, fichas: vFichas, estadisticas: vEstadisticas };
+  app.innerHTML = (vistas[pantalla] || vInicio)() + vDialogo();
+}
+
+function contarPendientes() {
+  const ahora = Date.now();
+  return BANCO.filter(p => !stats[p.id] || stats[p.id].proxima <= ahora).length;
+}
+
+function vInicio() {
+  const vistas = BANCO.filter(p => stats[p.id]).length;
+  const nFall = L.falladas(BANCO, stats).length;
+  const nMarc = BANCO.filter(p => marcadas.has(p.id) || p.impugnable).length;
+  const tot = Object.values(stats).reduce((s, r) => ({ a: s.a + r.aciertos, f: s.f + r.fallos }), { a: 0, f: 0 });
+  const pct = tot.a + tot.f ? Math.round(100 * tot.a / (tot.a + tot.f)) + '%' : '—';
+  const modo = (acc, ico, tit, txt, num, off) =>
+    `<button type="button" class="modo" data-acc="${acc}" ${off ? 'disabled' : ''}><span class="ico" aria-hidden="true">${ico}</span><span><b>${tit}</b><small>${txt}</small></span>${num !== undefined ? `<span class="num">${num}</span>` : ''}</button>`;
+  return `
+  <div class="resumen">
+    <div class="cifra"><b>${BANCO.length}</b><span>preguntas</span></div>
+    <div class="cifra"><b>${vistas}</b><span>vistas</span></div>
+    <div class="cifra"><b>${pct}</b><span>acierto</span></div>
+    <div class="cifra"><b>${nFall}</b><span>falladas</span></div>
+  </div>
+  <div class="modos">
+    ${modo('cfg-libre', '📝', 'Test', 'Preguntas al azar, con filtros por tema y convocatoria')}
+    ${modo('cfg-simulacro', '⏱️', 'Simulacro de examen', 'Cronometrado, se corrige al entregar')}
+    ${modo('cfg-tema', '📚', 'Por tema', 'Todas las preguntas de un tema, en orden')}
+    ${modo('repaso', '🔁', 'Repaso espaciado', 'Vuelven antes las que fallas', contarPendientes())}
+    ${modo('falladas', '❌', 'Repasar falladas', 'Las que fallaste la última vez', nFall, !nFall)}
+    ${modo('cfg-fichas', '🃏', 'Fichas', 'Pregunta, giras y ves la respuesta')}
+    ${modo('marcadas', '⭐', 'Marcadas e impugnables', 'Las que marcaste y las dudosas del temario', nMarc, !nMarc)}
+    ${modo('estadisticas', '📊', 'Estadísticas', 'Tu progreso por tema')}
+  </div>`;
+}
+
+function chip(acc, valor, txt, activo) {
+  return `<button type="button" class="chip" data-acc="${acc}" data-v="${esc(valor)}" aria-pressed="${activo}">${esc(txt)}</button>`;
+}
+
+function disponiblesCfg() {
+  return L.filtrar(cfg.modo === 'tema' ? TODAS : BANCO, filtrosCfg()).length;
+}
+function filtrosCfg() {
+  return {
+    temas: cfg.temas,
+    convocatorias: cfg.convs.map(c => c === SIN_CONV ? null : c)
+  };
+}
+
+function vConfig() {
+  const disp = disponiblesCfg();
+  const titulos = { libre: 'Test', simulacro: 'Simulacro de examen', tema: 'Por tema', fichas: 'Fichas' };
+  let h = `<h2>${titulos[cfg.modo]}</h2>`;
+  if (cfg.modo === 'tema') {
+    h += `<div class="panel"><h3 style="margin-top:0">Elige tema</h3><div class="fila">${TEMAS.map(t => chip('cfg-tema-uno', t, `${t} (${TODAS.filter(p => p.tema === t).length})`, cfg.temas[0] === t)).join('')}</div></div>`;
+  } else {
+    h += `<div class="panel"><h3 style="margin-top:0">Temas</h3><div class="fila">${TEMAS.map(t => chip('cfg-tema-t', t, t, cfg.temas.includes(t))).join('')}</div>
+      <p class="nota-txt">Sin ninguno marcado entran todos.</p></div>`;
+    h += `<div class="panel"><h3 style="margin-top:0">Convocatoria</h3><div class="fila">${CONVOCATORIAS.map(c => chip('cfg-conv', c, c, cfg.convs.includes(c))).join('')}${chip('cfg-conv', SIN_CONV, 'Sin convocatoria', cfg.convs.includes(SIN_CONV))}</div>
+      <p class="nota-txt">Sin ninguna marcada entran todas.</p></div>`;
+    if (cfg.modo !== 'fichas') {
+      h += `<div class="panel"><h3 style="margin-top:0">Número de preguntas</h3><div class="fila">${[10, 20, 30, 50, 0].map(n => chip('cfg-n', n, n ? n : 'Todas', cfg.n === n)).join('')}</div></div>`;
+    }
+  }
+  if (cfg.modo === 'libre' || cfg.modo === 'simulacro' || cfg.modo === 'tema') {
+    h += `<div class="panel">
+      <div class="interruptor"><span>Penalizar fallos<small>Cada fallo resta 1/(opciones − 1): 1/3 con 4 opciones, como en el examen</small></span>${chip('cfg-pen', '', cfg.penalizacion ? 'Sí' : 'No', cfg.penalizacion)}</div>`;
+    if (cfg.modo === 'libre') h += `<div class="interruptor"><span>Corregir al final<small>Si no, ves la respuesta al contestar cada una</small></span>${chip('cfg-fin', '', cfg.alFinal ? 'Sí' : 'No', cfg.alFinal)}</div>`;
+    if (cfg.modo === 'simulacro') {
+      const n = cfg.n ? Math.min(cfg.n, disp) : disp;
+      h += `<p class="nota-txt">Tiempo: 1 minuto por pregunta (${n} min). Puedes dejar preguntas en blanco y cambiar respuestas hasta entregar.</p>`;
+    }
+    h += `</div>`;
+  }
+  const n = cfg.modo === 'fichas' || cfg.modo === 'tema' || !cfg.n ? disp : Math.min(cfg.n, disp);
+  h += `<div class="acciones"><div class="dentro"><button type="button" class="btn sec" data-acc="inicio">Volver</button>
+    <button type="button" class="btn" data-acc="empezar" ${n ? '' : 'disabled'}>Empezar · ${n} ${n === 1 ? 'pregunta' : 'preguntas'}</button></div></div>`;
+  return h;
+}
+
+function cadenaContexto(p) {
+  // Las preguntas que empiezan por «…» continúan la anterior: se enseña la cadena entera.
+  const cadena = [];
+  let r = p.relacionada ? PORID.get(p.relacionada) : null;
+  while (r && cadena.length < 4) { cadena.unshift(r); r = r.relacionada ? PORID.get(r.relacionada) : null; }
+  if (!cadena.length) return '';
+  return `<div class="contexto">${cadena.map(c => `${esc(c.enunciado)} → <b>${esc(c.opciones[c.correcta])}</b>`).join('<br>')}</div>`;
+}
+
+function etiquetas(p) {
+  const rep = p.duplicadaDe && PORID.get(p.duplicadaDe);
+  return `<div class="etiquetas"><span class="etq">${esc(p.tema)}</span>${p.convocatoria ? `<span class="etq">${esc(p.convocatoria)}</span>` : ''}${p.impugnable ? '<span class="etq imp">Impugnable</span>' : ''}${p.figura ? '<span class="etq">Toca en el dibujo</span>' : ''}${rep ? `<span class="etq">También en ${esc(rep.tema)} nº ${rep.num}</span>` : ''}</div>`;
+}
+
+function bloqueSupuesto(p) {
+  const s = p.supuesto && SUPUESTOS[p.supuesto];
+  if (!s) return '';
+  // Se recuerda si estaba plegado: en un supuesto de 27 preguntas releerlo cada vez estorba.
+  return `<details class="supuesto" ${prefs.supuestoAbierto ? 'open' : ''}><summary>${esc(s.titulo)}</summary><p>${esc(s.texto)}</p></details>`;
+}
+
+function bloqueExplicacion(p, elegida, conVeredicto = true) {
+  let v = '';
+  if (conVeredicto) {
+    if (elegida === null || elegida === undefined) v = `<div class="veredicto">En blanco. Correcta: ${etqOpcion(p, p.correcta)}</div>`;
+    else if (elegida === p.correcta) v = '<div class="veredicto ok">¡Correcta!</div>';
+    else v = `<div class="veredicto mal">Incorrecta. ${p.figura ? `Tocaste: ${etqOpcion(p, elegida)}. Era: ` : 'Era la '}${etqOpcion(p, p.correcta)}</div>`;
+  }
+  return `<div class="explica">${v}${p.explicacion ? `<div>${esc(p.explicacion)}</div>` : ''}
+    ${p.revisar ? `<div class="revisar">⚠ Pendiente de confirmar: ${esc(p.revisar)}</div>` : ''}
+    <div class="meta">${esc(p.id)} · ${esc(p.origen)}</div></div>`;
+}
+
+function vOpciones(p, i, s) {
+  const r = s.resp[i];
+  const corregida = s.corregida[i];
+  return `<ul class="opciones">${p.opciones.map((o, k) => {
+    let cls = '', extra = '';
+    if (corregida) {
+      if (k === p.correcta) cls = 'ok';
+      else if (k === r) cls = 'mal';
+      else cls = 'apagada';
+      if (p.notasOpciones[k]) extra = `<span class="nota-op">${esc(p.notasOpciones[k])}</span>`;
+    }
+    return `<li><button type="button" class="opcion ${cls}" data-acc="responder" data-v="${k}" ${corregida ? 'disabled' : ''} aria-pressed="${!corregida && r === k}">
+      <span class="letra" aria-hidden="true">${LETRAS[k]}</span><span><span class="oculto">Opción ${LETRAS[k]}: </span>${esc(o)}${extra}</span></button></li>`;
+  }).join('')}</ul>`;
+}
+
+// En las preguntas de dibujo las «opciones» son nombres de zonas: sin letra delante.
+function etqOpcion(p, k) { return p.figura ? esc(p.opciones[k]) : `${LETRAS[k]}) ${esc(p.opciones[k])}`; }
+
+/* Dibujo con zonas tocables. estado: { sel, ok, mal, activo }. El SVG es contenido
+   propio de datos/preguntas.js (no lo escribe el usuario), por eso va sin escapar. */
+function vFigura(p, estado) {
+  const f = FIGURAS[p.figura];
+  if (!f) return '<p class="vacio">Falta el dibujo.</p>';
+  const svg = f.svg.replace(/<g class="zona" data-zona="(\d+)"/g, (m, z) => {
+    const k = Number(z);
+    const cls = ['zona', k === estado.ok ? 'ok' : '', k === estado.mal ? 'mal' : '', k === estado.sel ? 'sel' : ''].join(' ').trim();
+    const act = estado.activo ? ` data-acc="responder" data-v="${k}" role="button" tabindex="0" aria-pressed="${k === estado.sel}"` : '';
+    return `<g class="${cls}" data-zona="${k}"${act}`;
+  });
+  return `<div class="figura">${svg}</div>`;
+}
+
+function formatoTiempo(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function vTest() {
+  const s = sesion, i = s.idx, p = s.preguntas[i], n = s.preguntas.length;
+  const respondidas = s.resp.filter(r => r !== null).length;
+  const ultima = i === n - 1;
+  let cabeza = `<div class="cabeza-test"><span>${i + 1} / ${n}</span><div class="progreso" aria-hidden="true"><i style="width:${(100 * (s.examen ? respondidas : i + (s.corregida[i] ? 1 : 0)) / n).toFixed(1)}%"></i></div>`;
+  if (s.fin) cabeza += `<span class="reloj" id="reloj" role="timer" aria-label="Tiempo restante">${formatoTiempo(s.fin - Date.now())}</span>`;
+  cabeza += `</div>`;
+  const zonas = p.figura ? vFigura(p, s.corregida[i]
+      ? { ok: p.correcta, mal: s.resp[i] !== p.correcta ? s.resp[i] : null, activo: false }
+      : { sel: s.resp[i], activo: true }) : vOpciones(p, i, s);
+  let cuerpo = `${etiquetas(p)}${bloqueSupuesto(p)}${cadenaContexto(p)}<p class="enunciado" id="enunciado" tabindex="-1">${esc(p.enunciado)}</p>${zonas}`;
+  if (s.corregida[i] && !s.examen) cuerpo += bloqueExplicacion(p, s.resp[i]);
+  let barra;
+  const estrella = `<button type="button" class="estrella" data-acc="marcar" aria-pressed="${marcadas.has(p.id)}" aria-label="${marcadas.has(p.id) ? 'Quitar marca' : 'Marcar pregunta'}">${marcadas.has(p.id) ? '★' : '☆'}</button>`;
+  if (s.examen) {
+    barra = `${estrella}<button type="button" class="btn sec" data-acc="anterior" ${i ? '' : 'disabled'} aria-label="Anterior">‹</button>
+      <button type="button" class="btn sec" data-acc="indice">${respondidas}/${n}</button>
+      ${ultima ? '<button type="button" class="btn" data-acc="entregar">Entregar</button>' : '<button type="button" class="btn" data-acc="siguiente" aria-label="Siguiente">›</button>'}`;
+  } else {
+    const puedeSeguir = s.corregida[i];
+    barra = `${estrella}<button type="button" class="btn sec" data-acc="salir">Salir</button>
+      <button type="button" class="btn" data-acc="siguiente" ${puedeSeguir ? '' : 'disabled'}>${ultima ? 'Ver resultado' : 'Siguiente'}</button>`;
+  }
+  return `${cabeza}${cuerpo}<div class="acciones"><div class="dentro">${barra}</div></div>`;
+}
+
+function vResultado() {
+  const s = sesion, r = s.resultado;
+  const items = s.preguntas.map((p, i) => ({ p, i, e: s.resp[i] }))
+    .filter(x => !s.soloFalladas || x.e !== x.p.correcta);
+  const lista = items.map(({ p, i, e }) => {
+    const est = e === null ? 'bl' : e === p.correcta ? 'ok' : 'mal';
+    const simb = est === 'ok' ? '✓' : est === 'mal' ? '✗' : '–';
+    return `<details class="repaso-item"><summary><span class="marca ${est}" aria-label="${est === 'ok' ? 'Acierto' : est === 'mal' ? 'Fallo' : 'En blanco'}">${simb}</span><span>${i + 1}. ${esc(p.enunciado)}</span></summary>
+      <div class="cuerpo">${bloqueSupuesto(p)}${cadenaContexto(p)}
+        ${e !== null && e !== p.correcta ? `<p>Tu respuesta: <b style="color:var(--mal)">${etqOpcion(p, e)}</b></p>` : ''}
+        <p>Correcta: <b style="color:var(--ok)">${etqOpcion(p, p.correcta)}</b></p>
+        ${bloqueExplicacion(p, e, false)}</div></details>`;
+  }).join('') || '<p class="vacio">No hay preguntas que mostrar.</p>';
+  const hayFallos = r.fallos + r.blancos > 0;
+  return `<h2>Resultado</h2>
+    <div class="panel"><div class="nota-grande">${r.nota.toFixed(2).replace('.', ',')}<small> / 10</small></div>
+      <p class="nota-txt" style="text-align:center;margin:0">${s.penalizacion ? `Con penalización: ${r.aciertos} − ${r.descuento.toFixed(2).replace('.', ',')} = ${r.netas.toFixed(2).replace('.', ',')} netas` : 'Sin penalización'}${s.agotado ? ' · Tiempo agotado' : ''}</p>
+      <div class="trio"><div class="cifra"><b class="ok">${r.aciertos}</b><span>aciertos</span></div><div class="cifra"><b class="mal">${r.fallos}</b><span>fallos</span></div><div class="cifra"><b>${r.blancos}</b><span>en blanco</span></div></div>
+    </div>
+    <div class="fila" style="margin-bottom:10px">${chip('res-filtro', '', 'Solo fallos y blancos', !!s.soloFalladas)}</div>
+    ${lista}
+    <div class="acciones"><div class="dentro"><button type="button" class="btn sec" data-acc="inicio">Inicio</button>
+      <button type="button" class="btn" data-acc="repetir-fallos" ${hayFallos ? '' : 'disabled'}>Repetir fallos</button></div></div>`;
+}
+
+function vFichas() {
+  const s = sesion;
+  if (s.idx >= s.preguntas.length) {
+    return `<h2>Fichas terminadas</h2><div class="panel"><div class="trio"><div class="cifra"><b class="ok">${s.sabidas}</b><span>la sabía</span></div><div class="cifra"><b class="mal">${s.preguntas.length - s.sabidas}</b><span>no la sabía</span></div><div class="cifra"><b>${s.preguntas.length}</b><span>total</span></div></div></div>
+      <div class="acciones"><div class="dentro"><button type="button" class="btn" data-acc="inicio">Inicio</button></div></div>`;
+  }
+  const p = s.preguntas[s.idx];
+  const opciones = p.figura ? vFigura(p, s.girada ? { ok: p.correcta } : {}) : `<ul class="opciones">${p.opciones.map((o, k) => {
+    const cls = s.girada ? (k === p.correcta ? 'ok' : 'apagada') : '';
+    const nota = s.girada && p.notasOpciones[k] ? `<span class="nota-op">${esc(p.notasOpciones[k])}</span>` : '';
+    return `<li><div class="opcion ${cls}"><span class="letra" aria-hidden="true">${LETRAS[k]}</span><span>${esc(o)}${nota}</span></div></li>`;
+  }).join('')}</ul>`;
+  const barra = s.girada
+    ? `<button type="button" class="btn peligro" data-acc="ficha-no">No la sabía</button><button type="button" class="btn" data-acc="ficha-si">La sabía</button>`
+    : `<button type="button" class="btn sec" data-acc="salir">Salir</button><button type="button" class="btn" data-acc="girar">Ver respuesta</button>`;
+  return `<div class="cabeza-test"><span>${s.idx + 1} / ${s.preguntas.length}</span><div class="progreso" aria-hidden="true"><i style="width:${(100 * s.idx / s.preguntas.length).toFixed(1)}%"></i></div></div>
+    <div class="ficha">${etiquetas(p)}${bloqueSupuesto(p)}${cadenaContexto(p)}<p class="enunciado" id="enunciado" tabindex="-1">${esc(p.enunciado)}</p>${opciones}
+    ${s.girada ? bloqueExplicacion(p, null, false) : ''}</div>
+    <div class="acciones"><div class="dentro">${barra}</div></div>`;
+}
+
+function vEstadisticas() {
+  const temas = L.resumenPorTema(BANCO, stats);
+  const barras = temas.map(t => {
+    const intentos = t.aciertos + t.fallos;
+    const pa = intentos ? 100 * t.aciertos / intentos : 0;
+    const pf = intentos ? 100 - pa : 0;
+    return `<div class="barra-tema"><div class="tit"><span>${esc(t.tema)}</span><span>${t.vistas}/${t.total} vistas${intentos ? ` · ${Math.round(pa)}%` : ''}</span></div>
+      <div class="pista" role="img" aria-label="${intentos ? `${Math.round(pa)}% de acierto` : 'Sin intentos'}"><i class="a" style="width:${pa}%"></i><i class="f" style="width:${pf}%"></i></div></div>`;
+  }).join('');
+  const conf = dialogo === null && cfg && cfg.confirmarBorrado;
+  return `<h2>Estadísticas</h2><div class="panel">${barras}</div>
+    <div class="panel"><p class="nota-txt" style="margin-top:0">Pendientes de repaso hoy: <b>${contarPendientes()}</b> · Marcadas: <b>${marcadas.size}</b></p>
+      <button type="button" class="btn peligro ancho" data-acc="borrar">${conf ? 'Pulsa otra vez para borrar todo' : 'Borrar mi progreso'}</button></div>
+    <div class="acciones"><div class="dentro"><button type="button" class="btn sec" data-acc="inicio">Inicio</button></div></div>`;
+}
+
+function vDialogo() {
+  if (!dialogo) return '';
+  if (dialogo.tipo === 'salir') {
+    return `<div class="velo"><div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><h2 id="dlg-t">¿Salir del test?</h2>
+      <p>${sesion && sesion.examen ? 'El simulacro no se guardará.' : 'Las respuestas que ya has dado sí quedan guardadas en tus estadísticas.'}</p>
+      <div class="fila"><button type="button" class="btn sec" data-acc="dlg-seguir">Seguir</button><button type="button" class="btn peligro" data-acc="dlg-salir">Salir</button></div></div></div>`;
+  }
+  if (dialogo.tipo === 'indice') {
+    const s = sesion;
+    return `<div class="velo" data-acc="dlg-cerrar"><div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><h2 id="dlg-t">Ir a la pregunta</h2>
+      <div class="rejilla">${s.preguntas.map((p, i) => `<button type="button" data-acc="saltar" data-v="${i}" class="${s.resp[i] !== null ? 'resp' : ''} ${i === s.idx ? 'actual' : ''} ${marcadas.has(p.id) ? 'marc' : ''}">${i + 1}</button>`).join('')}</div>
+      <p class="nota-txt">Respondidas: ${s.resp.filter(r => r !== null).length} de ${s.preguntas.length}. Raya amarilla: marcada.</p>
+      <div class="fila"><button type="button" class="btn sec" data-acc="dlg-cerrar">Cerrar</button><button type="button" class="btn" data-acc="entregar">Entregar</button></div></div></div>`;
+  }
+  if (dialogo.tipo === 'entregar') {
+    const bl = sesion.resp.filter(r => r === null).length;
+    return `<div class="velo"><div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><h2 id="dlg-t">¿Entregar?</h2>
+      <p>${bl ? `Te quedan <b>${bl}</b> en blanco.` : 'Has respondido todas.'}</p>
+      <div class="fila"><button type="button" class="btn sec" data-acc="dlg-cerrar">Revisar</button><button type="button" class="btn" data-acc="dlg-entregar">Entregar</button></div></div></div>`;
+  }
+  return '';
+}
+
+/* ---------- Sesiones ---------- */
+function nuevaSesion(preguntas, opc) {
+  pararReloj();
+  sesion = Object.assign({
+    preguntas, idx: 0, resp: preguntas.map(() => null), corregida: preguntas.map(() => false),
+    examen: false, penalizacion: prefs.penalizacion, fin: 0, registrada: false
+  }, opc);
+  if (sesion.fin) {
+    reloj = setInterval(() => {
+      const el = document.getElementById('reloj');
+      const q = sesion.fin - Date.now();
+      if (el) { el.textContent = formatoTiempo(q); el.classList.toggle('poco', q < 60000); }
+      if (q <= 0) { sesion.agotado = true; entregar(); }
+    }, 500);
+  }
+  dialogo = null;
+  ir('test');
+  enfocar();
+}
+
+function empezarDesdeCfg() {
+  let lista = L.filtrar(cfg.modo === 'tema' ? TODAS : BANCO, filtrosCfg());
+  prefs.penalizacion = cfg.penalizacion;
+  if (cfg.modo !== 'tema') prefs.n = cfg.n;
+  if (cfg.modo === 'libre') prefs.alFinal = cfg.alFinal;
+  guardarPrefs();
+  if (cfg.modo === 'tema') {
+    // En orden de examen: por número de pregunta dentro del tema.
+    lista = lista.slice().sort((a, b) => a.num - b.num);
+    return nuevaSesion(lista, { penalizacion: cfg.penalizacion });
+  }
+  lista = L.barajar(lista);
+  if (cfg.modo === 'fichas') {
+    sesion = { preguntas: lista, idx: 0, girada: false, sabidas: 0, fichas: true };
+    ir('fichas'); enfocar(); return;
+  }
+  if (cfg.n) lista = lista.slice(0, cfg.n);
+  if (cfg.modo === 'simulacro') {
+    return nuevaSesion(lista, { examen: true, penalizacion: cfg.penalizacion, fin: Date.now() + lista.length * 60000 });
+  }
+  nuevaSesion(lista, { examen: cfg.alFinal, penalizacion: cfg.penalizacion });
+}
+
+function responder(k) {
+  const s = sesion, i = s.idx, p = s.preguntas[i];
+  if (s.corregida[i]) return;
+  if (s.examen) {
+    // En examen se puede desmarcar pulsando la misma: dejarla en blanco cuenta con penalización.
+    s.resp[i] = s.resp[i] === k ? null : k;
+    pintar(); return;
+  }
+  s.resp[i] = k;
+  s.corregida[i] = true;
+  const ok = k === p.correcta;
+  stats[p.id] = L.registrar(stats[p.id], ok, Date.now());
+  guardarStats();
+  pitar(ok ? 'ok' : 'mal');
+  anunciar(ok ? 'Correcta' : `Incorrecta. Era ${p.figura ? p.opciones[p.correcta] : 'la ' + LETRAS[p.correcta]}`);
+  pintar();
+}
+
+function entregar() {
+  const s = sesion;
+  if (!s || s.registrada) return;
+  pararReloj();
+  s.registrada = true;
+  if (s.examen) {
+    const ahora = Date.now();
+    s.preguntas.forEach((p, i) => { if (s.resp[i] !== null) stats[p.id] = L.registrar(stats[p.id], s.resp[i] === p.correcta, ahora); });
+    guardarStats();
+  }
+  s.resultado = L.puntuar(s.preguntas, s.resp, s.penalizacion);
+  dialogo = null;
+  // Sustituye la entrada del historial: «atrás» desde el resultado vuelve a inicio, no al test.
+  pantalla = 'resultado';
+  history.replaceState({ p: 'resultado' }, '');
+  pintar(); window.scrollTo(0, 0);
+}
+
+function salirSesion() {
+  pararReloj();
+  sesion = null; dialogo = null;
+  pantalla = 'inicio';
+  history.replaceState(null, '');
+  pintar(); window.scrollTo(0, 0);
+}
+
+function sesionActiva() {
+  return sesion && ((pantalla === 'test' && !sesion.registrada) || (pantalla === 'fichas' && sesion.idx < sesion.preguntas.length));
+}
+
+function enfocar() {
+  const e = document.getElementById('enunciado');
+  if (e) e.focus({ preventScroll: true });
+}
+
+function abrirCfg(modo) {
+  cfg = { modo, temas: modo === 'tema' ? [TEMAS[0]] : [], convs: [], n: prefs.n, penalizacion: prefs.penalizacion, alFinal: prefs.alFinal };
+  ir('config');
+}
+
+function alternar(lista, v) { const i = lista.indexOf(v); if (i >= 0) lista.splice(i, 1); else lista.push(v); }
+
+/* ---------- Eventos: un único listener delegado para toda la app ---------- */
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-acc]');
+  if (!b) return;
+  // El velo cierra solo si se pulsa fuera del cuadro, no al pulsar dentro.
+  if (b.classList.contains('velo') && ev.target !== b) return;
+  const acc = b.dataset.acc, v = b.dataset.v;
+  switch (acc) {
+    case 'inicio':
+      if (sesionActiva()) { dialogo = { tipo: 'salir' }; pintar(); return; }
+      sesion = null; pararReloj(); pantalla = 'inicio'; history.replaceState(null, ''); pintar(); window.scrollTo(0, 0); return;
+    case 'letra-menos': case 'letra-mas':
+      prefs.escala = Math.max(0, Math.min(ESCALAS.length - 1, prefs.escala + (acc === 'letra-mas' ? 1 : -1)));
+      aplicarEscala(); guardarPrefs(); anunciar(`Letra ${Math.round(ESCALAS[prefs.escala] * 100)}%`); return;
+    case 'sonido':
+      prefs.sonido = !prefs.sonido; guardarPrefs(); pintarBotonSonido(); if (prefs.sonido) pitar('ok'); return;
+    case 'cfg-libre': return abrirCfg('libre');
+    case 'cfg-simulacro': return abrirCfg('simulacro');
+    case 'cfg-tema': return abrirCfg('tema');
+    case 'cfg-tema-t': alternar(cfg.temas, v); return pintar();
+    case 'cfg-fichas': return abrirCfg('fichas');
+    case 'cfg-tema-uno': cfg.temas = [v]; return pintar();
+    case 'cfg-conv': alternar(cfg.convs, v); return pintar();
+    case 'cfg-n': cfg.n = Number(v); return pintar();
+    case 'cfg-pen': cfg.penalizacion = !cfg.penalizacion; return pintar();
+    case 'cfg-fin': cfg.alFinal = !cfg.alFinal; return pintar();
+    case 'empezar': return empezarDesdeCfg();
+    case 'repaso': {
+      const l = L.seleccionRepaso(BANCO, stats, 20, Date.now());
+      if (!l.length) { anunciar('No hay nada pendiente de repaso hoy'); return; }
+      return nuevaSesion(l, {});
+    }
+    case 'falladas': return nuevaSesion(L.barajar(L.falladas(BANCO, stats)), {});
+    case 'marcadas': return nuevaSesion(L.barajar(BANCO.filter(p => marcadas.has(p.id) || p.impugnable)), {});
+    case 'estadisticas': cfg = { confirmarBorrado: false }; return ir('estadisticas');
+    case 'borrar':
+      if (!cfg || !cfg.confirmarBorrado) { cfg = { confirmarBorrado: true }; return pintar(); }
+      stats = {}; marcadas = new Set(); guardarStats(); guardarMarcadas(); cfg = { confirmarBorrado: false };
+      anunciar('Progreso borrado'); return pintar();
+    case 'responder': return responder(Number(v));
+    case 'siguiente':
+      if (sesion.idx < sesion.preguntas.length - 1) { sesion.idx++; pintar(); window.scrollTo(0, 0); enfocar(); }
+      else if (!sesion.examen) entregar();
+      return;
+    case 'anterior': if (sesion.idx > 0) { sesion.idx--; pintar(); window.scrollTo(0, 0); enfocar(); } return;
+    case 'marcar': {
+      const id = (sesion.preguntas[sesion.idx]).id;
+      if (marcadas.has(id)) marcadas.delete(id); else marcadas.add(id);
+      guardarMarcadas(); return pintar();
+    }
+    case 'indice': dialogo = { tipo: 'indice' }; return pintar();
+    case 'saltar': sesion.idx = Number(v); dialogo = null; pintar(); window.scrollTo(0, 0); return enfocar();
+    case 'entregar': dialogo = { tipo: 'entregar' }; return pintar();
+    case 'dlg-entregar': return entregar();
+    case 'dlg-cerrar': dialogo = null; return pintar();
+    case 'salir': dialogo = { tipo: 'salir' }; return pintar();
+    case 'dlg-seguir': dialogo = null; return pintar();
+    case 'dlg-salir': return salirSesion();
+    case 'res-filtro': sesion.soloFalladas = !sesion.soloFalladas; return pintar();
+    case 'repetir-fallos': {
+      const l = sesion.preguntas.filter((p, i) => sesion.resp[i] !== p.correcta);
+      return nuevaSesion(L.barajar(l), {});
+    }
+    case 'girar': sesion.girada = true; return pintar();
+    case 'ficha-si': case 'ficha-no': {
+      const p = sesion.preguntas[sesion.idx];
+      stats[p.id] = L.registrar(stats[p.id], acc === 'ficha-si', Date.now()); guardarStats();
+      if (acc === 'ficha-si') sesion.sabidas++;
+      sesion.idx++; sesion.girada = false; pintar(); window.scrollTo(0, 0); return enfocar();
+    }
+  }
+});
+
+document.addEventListener('keydown', ev => {
+  if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const zona = ev.target.closest && ev.target.closest('g.zona[data-acc]');
+  if (zona && (ev.key === 'Enter' || ev.key === ' ')) {
+    ev.preventDefault(); zona.dispatchEvent(new MouseEvent('click', { bubbles: true })); return;
+  }
+  if (ev.key === 'Escape' && dialogo) { dialogo = null; pintar(); return; }
+  if (pantalla !== 'test' || !sesion || dialogo) return;
+  const k = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 8: 7, 9: 8, a: 0, b: 1, c: 2, d: 3, e: 4, f: 5, g: 6, h: 7, i: 8, j: 9 }[ev.key.toLowerCase()];
+  if (k !== undefined && k < sesion.preguntas[sesion.idx].opciones.length) { ev.preventDefault(); responder(k); return; }
+  if (ev.key === 'ArrowRight' || (ev.key === 'Enter' && !ev.target.closest('button'))) {
+    const s = sesion;
+    if (s.examen || s.corregida[s.idx]) { ev.preventDefault(); document.querySelector('[data-acc="siguiente"]')?.click(); }
+  } else if (ev.key === 'ArrowLeft' && sesion.examen) {
+    ev.preventDefault(); document.querySelector('[data-acc="anterior"]')?.click();
+  }
+});
+
+// «toggle» no burbujea: se escucha en captura para recordar si el supuesto está plegado.
+document.addEventListener('toggle', ev => {
+  if (ev.target.classList && ev.target.classList.contains('supuesto')) { prefs.supuestoAbierto = ev.target.open; guardarPrefs(); }
+}, true);
+
+// Botón «atrás» del móvil: si hay un test a medias, se pregunta en vez de perderlo.
+window.addEventListener('popstate', () => {
+  if (sesionActiva()) {
+    history.pushState({ p: pantalla }, '');
+    dialogo = { tipo: 'salir' }; pintar(); return;
+  }
+  sesion = null; pararReloj(); dialogo = null; pantalla = 'inicio'; pintar();
+});
+
+aplicarEscala();
+pintarBotonSonido();
+if (!BANCO.length) app.innerHTML = '<p class="vacio">No se han podido cargar las preguntas (falta datos/preguntas.js).</p>';
+else pintar();
+</script>
+</body>
+</html>
