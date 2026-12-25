@@ -203,6 +203,38 @@ h3 { font-size: 1rem; margin: 1.2rem 0 .5rem; color: var(--suave); text-transfor
 .supuesto { background: var(--aviso-fondo); border-radius: 12px; margin-bottom: 12px; font-size: .92rem; }
 .supuesto summary { padding: 10px 12px; font-weight: 700; color: var(--aviso); cursor: pointer; }
 .supuesto p { margin: 0; padding: 0 12px 12px; }
+/* ---------- Examen del día ---------- */
+.hoy { width: 100%; text-align: left; border: 2px solid var(--acento); background: var(--acento-claro); border-radius: var(--radio); padding: 14px; margin-bottom: 12px; display: flex; gap: 12px; align-items: center; }
+.hoy .ico { font-size: 1.9rem; width: 2.4rem; text-align: center; flex: none; }
+.hoy .txt { flex: 1; min-width: 0; } .hoy b { display: block; font-size: 1.08rem; } .hoy small { display: block; font-size: .88rem; color: var(--tinta); }
+.hoy .racha { flex: none; text-align: center; font-weight: 800; font-size: 1.15rem; } .hoy .racha small { font-weight: 500; font-size: .72rem; }
+.mes-cab { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.mes-cab b { flex: 1; text-align: center; text-transform: capitalize; } .mes-cab b small { display: block; font-weight: 500; color: var(--suave); text-transform: none; }
+.mes-cab button { width: 3rem; height: 3rem; border: 1px solid var(--linea); border-radius: 10px; background: var(--papel); font-size: 1.3rem; font-weight: 700; }
+.mes-cab button:disabled { visibility: hidden; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal i { font-style: normal; text-align: center; font-size: .75rem; color: var(--suave); }
+.cal button { min-width: 0; min-height: 3rem; padding: 2px 0; border: 1px solid var(--linea); border-radius: 9px; background: var(--papel); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; font-size: .95rem; font-weight: 650; }
+.cal button span { font-size: .74rem; font-weight: 700; }
+.cal button:disabled { opacity: .4; cursor: default; }
+.cal button.hoy-dia { outline: 3px solid var(--acento); outline-offset: 1px; }
+.cal .susp { background: var(--mal-fondo); color: var(--mal); border-color: var(--mal); }
+.cal .bronce { background: #f3dfcb; color: #6b3d10; border-color: #b9783a; }
+.cal .plata { background: #e4e9ee; color: #34424d; border-color: #8797a5; }
+.cal .oro { background: #fbe9a9; color: #5f4600; border-color: #c99a12; }
+.cal .diamante { background: #cdeffb; color: #0b4a61; border-color: #2f9dc4; }
+.cal .salvado { border-style: dashed; border-color: var(--acento); }
+.leyenda { font-size: .82rem; color: var(--suave); margin: 10px 0 0; }
+.premios { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: 8px; }
+.premio { border: 1px solid var(--linea); border-radius: 12px; background: var(--papel); padding: 10px 8px; text-align: center; position: relative; }
+.premio .ico { font-size: 1.8rem; display: block; } .premio b { display: block; font-size: .92rem; } .premio small { display: block; font-size: .78rem; color: var(--suave); }
+.premio.no { border-style: dashed; } .premio.no .ico { filter: grayscale(1); opacity: .45; }
+.premio.si { border-color: var(--acento); background: var(--acento-claro); } .premio.si small { color: var(--tinta); }
+.premio .veces { position: absolute; top: 6px; right: 6px; background: var(--acento); color: #fff; border-radius: 99px; font-size: .75rem; font-weight: 800; padding: 1px 7px; }
+.premio .progreso { margin-top: 6px; }
+@media (prefers-color-scheme: dark) { .premio .veces { color: #0b1a17; } }
+.ganado { border: 2px solid var(--aviso); background: var(--aviso-fondo); border-radius: var(--radio); padding: 12px; margin-bottom: 12px; text-align: center; }
+.ganado p { margin: .3rem 0; font-weight: 650; }
 .vacio { text-align: center; color: var(--suave); padding: 2rem 1rem; }
 </style>
 </head>
@@ -220,6 +252,7 @@ h3 { font-size: 1rem; margin: 1.2rem 0 .5rem; color: var(--suave); text-transfor
 
 <script src="datos/preguntas.js"></script>
 <script src="js/logica.js"></script>
+<script src="js/dia.js"></script>
 <script>
 'use strict';
 const L = window.Logica;
@@ -252,6 +285,12 @@ const Almacen = (() => {
 let stats = Almacen.leer('optel.stats', {});
 let marcadas = new Set(Almacen.leer('optel.marcadas', []));
 const prefs = Object.assign({ escala: 1, sonido: false, n: 20, penalizacion: true, alFinal: false, supuestoAbierto: true }, Almacen.leer('optel.prefs', {}));
+/* Examen del día: solo se guarda lo hecho; racha y premios se calculan (js/dia.js) */
+const D = window.Dia;
+const DIAS_KEY = 'optel.dia', BORRADOR = 'optel.diaBorrador', VISTOS = 'optel.diaPremios';
+let dias = D.limpiar(Almacen.leer(DIAS_KEY, {}));
+let mesVisto = null;                 // 'AAAA-MM' del calendario
+const hoy = () => D.fechaDe(new Date());
 const guardarStats = () => Almacen.escribir('optel.stats', stats);
 const guardarMarcadas = () => Almacen.escribir('optel.marcadas', [...marcadas]);
 const guardarPrefs = () => Almacen.escribir('optel.prefs', prefs);
@@ -308,8 +347,9 @@ function ir(p, empujar = true) {
 
 /* ---------- Pintado ---------- */
 function pintar() {
-  const vistas = { inicio: vInicio, config: vConfig, test: vTest, resultado: vResultado, fichas: vFichas, estadisticas: vEstadisticas };
+  const vistas = { inicio: vInicio, config: vConfig, test: vTest, resultado: vResultado, fichas: vFichas, estadisticas: vEstadisticas, dia: vDia, premios: vPremios };
   app.innerHTML = (vistas[pantalla] || vInicio)() + vDialogo();
+  guardarBorrador();
 }
 
 function contarPendientes() {
@@ -332,6 +372,7 @@ function vInicio() {
     <div class="cifra"><b>${pct}</b><span>acierto</span></div>
     <div class="cifra"><b>${nFall}</b><span>falladas</span></div>
   </div>
+  ${tarjetaHoy()}
   <div class="modos">
     ${modo('cfg-libre', '📝', 'Test', 'Preguntas al azar, con filtros por tema y convocatoria')}
     ${modo('cfg-simulacro', '⏱️', 'Simulacro de examen', 'Cronometrado, se corrige al entregar')}
@@ -343,6 +384,146 @@ function vInicio() {
     ${modo('estadisticas', '📊', 'Estadísticas', 'Tu progreso por tema')}
   </div>`;
 }
+
+/* ---------- Examen del día ---------- */
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const fechaLarga = f => { const [, m, d] = f.split('-').map(Number); return `${d} de ${MESES[m - 1]}`; };
+const nota1 = x => (Number.isInteger(x) ? String(x) : (Math.floor(x * 10) / 10).toFixed(1).replace('.', ','));   // truncada: un 9,96 no puede verse como 10
+const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+
+function borradorDe(f) {
+  const b = Almacen.leer(BORRADOR, null);
+  if (!b || b.fecha !== f || dias[f] || !Array.isArray(b.ids) || !Array.isArray(b.resp) || b.ids.length !== b.resp.length || !b.ids.length || !b.ids.every(id => PORID.has(id))) return null;
+  return b;
+}
+function guardarBorrador() {
+  const s = sesion;
+  if (pantalla !== 'test' || !s || !s.dia || s.dia.practica || s.registrada) return;
+  Almacen.escribir(BORRADOR, { fecha: s.dia.fecha, inicio: s.dia.inicio, idx: s.idx, ids: s.preguntas.map(p => p.id), resp: s.resp });
+}
+
+function tarjetaHoy() {
+  const h = hoy();
+  if (h < D.DESDE) return '';
+  const r = D.racha(dias, h), d = dias[h], b = borradorDe(h), m = d && D.medalla(d.nota);
+  const ico = d ? (m ? m.ico : '📝') : '🗓️';
+  const tit = d ? `Examen de hoy: ${D.dato2(d.nota)}` : b ? 'Examen de hoy, a medias' : 'Hoy te falta el examen del día';
+  const txt = d ? (m ? `Medalla de ${m.nombre.toLowerCase()}. Mañana, otro.` : 'Mañana, otro. Repasa los fallos y a por él.')
+    : r.actual ? `Hazlo hoy y serán ${plural(r.actual + 1, 'día', 'días')} seguidos` : `${D.N} preguntas para empezar una racha`;
+  return `<button type="button" class="hoy" data-acc="dia"><span class="ico" aria-hidden="true">${ico}</span><span class="txt"><b>${tit}</b><small>${txt}</small></span>
+    <span class="racha" aria-label="Racha: ${plural(r.actual, 'día', 'días')}">🔥 ${r.actual}<small>${r.actual === 1 ? 'día' : 'días'}</small></span></button>`;
+}
+
+function vDia() {
+  const h = hoy(), r = D.racha(dias, h), hecho = dias[h], b = borradorDe(h), lista = D.premios(dias, h), tengo = lista.filter(p => p.veces).length;
+  return `<h2>Examen del día</h2>
+    <div class="panel"><div class="trio" style="margin:0 0 10px"><div class="cifra"><b>🔥 ${r.actual}</b><span>${r.actual === 1 ? 'día seguido' : 'días seguidos'}</span></div><div class="cifra"><b>${r.mejor}</b><span>mejor racha</span></div><div class="cifra"><b>🎫 ${r.comodines}</b><span>${r.comodines === 1 ? 'comodín' : 'comodines'}</span></div></div>
+      <p class="nota-txt" style="margin:0">${r.comodines < D.MAX_COMODINES ? `Te ${r.falta === 1 ? 'falta 1 día' : `faltan ${r.falta} días`} para ganar un comodín.` : 'Llevas los dos comodines que se pueden guardar.'} Si un día no puedes, se gasta uno solo y la racha sigue.</p></div>
+    <button type="button" class="btn ancho" data-acc="${hecho ? 'dia-ver' : 'dia-hacer'}" data-v="${h}">${hecho ? `Ver el de hoy · ${D.dato2(hecho.nota)}` : b ? `Seguir el de hoy · ${b.resp.filter(x => x !== null).length} de ${b.ids.length}` : `Hacer el de hoy · ${D.N} preguntas`}</button>
+    <div class="panel" style="margin-top:12px">${calendario()}</div>
+    <button type="button" class="modo" data-acc="premios"><span class="ico" aria-hidden="true">🏆</span><span><b>Premios</b><small>Por constancia y por nota</small></span><span class="num">${tengo} de ${lista.length}</span></button>
+    <div class="acciones"><div class="dentro"><button type="button" class="btn sec" data-acc="inicio">Inicio</button></div></div>`;
+}
+
+function calendario() {
+  const h = hoy();
+  if (!mesVisto) mesVisto = h.slice(0, 7);
+  const [a, m] = mesVisto.split('-').map(Number), n = D.diasDelMes(mesVisto), salv = new Set(D.racha(dias, h).salvados);
+  let c = 'LMXJVSD'.split('').map(x => `<i aria-hidden="true">${x}</i>`).join(''), hechos = 0, notas = 0;
+  c += '<span></span>'.repeat((D.num(`${mesVisto}-01`) + 3) % 7);
+  for (let k = 1; k <= n; k++) {
+    const f = `${mesVisto}-${String(k).padStart(2, '0')}`, d = dias[f], med = d && D.medalla(d.nota), vale = f >= D.DESDE && f <= h;
+    if (d) { hechos++; notas += d.nota; }
+    const dice = d ? `nota ${D.dato2(d.nota)}${d.cuando === f ? '' : ', recuperado'}` : salv.has(f) ? 'salvado con un comodín' : vale ? 'sin hacer' : '';
+    c += `<button type="button" data-acc="dia-tocar" data-v="${f}" ${vale ? '' : 'disabled'} class="${d ? (med ? med.id : 'susp') : salv.has(f) ? 'salvado' : ''} ${f === h ? 'hoy-dia' : ''}" aria-label="${fechaLarga(f)}${f === h ? ', hoy' : ''}${dice ? ', ' + dice : ''}">${k}${d ? `<span>${nota1(d.nota)}</span>` : salv.has(f) ? '<span>🎫</span>' : ''}</button>`;
+  }
+  return `<div class="mes-cab"><button type="button" data-acc="mes" data-v="-1" aria-label="Mes anterior" ${mesVisto <= D.DESDE.slice(0, 7) ? 'disabled' : ''}>‹</button>
+      <b aria-live="polite">${MESES[m - 1]} ${a}<small>${plural(hechos, 'examen', 'exámenes')}${hechos ? ` · media ${D.dato2(notas / hechos)}` : ''}</small></b>
+      <button type="button" data-acc="mes" data-v="1" aria-label="Mes siguiente" ${mesVisto >= h.slice(0, 7) ? 'disabled' : ''}>›</button></div>
+    <div class="cal">${c}</div>
+    <p class="leyenda">Toca un día para verlo o recuperarlo. 🥉 desde 5 · 🥈 desde 7 · 🥇 desde 9 · 💎 un 10 · 🎫 salvado con un comodín.</p>`;
+}
+
+function vPremios() {
+  const lista = D.premios(dias, hoy());
+  const pinta = p => `<div class="premio ${p.veces ? 'si' : 'no'}"><span class="ico" aria-hidden="true">${p.ico}</span><b>${p.nombre}</b><small>${p.que}</small>
+    ${p.veces ? (p.repite && p.veces > 1 ? `<span class="veces" aria-label="${p.veces} veces">×${p.veces}</span>` : '<span class="oculto">Conseguido</span>') : p.meta ? `<div class="progreso" aria-hidden="true"><i style="width:${(100 * p.tengo / p.meta).toFixed(0)}%"></i></div><small>${p.tengo} de ${p.meta}</small>` : '<span class="oculto">Sin conseguir</span>'}</div>`;
+  const grupo = (g, t) => `<h3>${t}</h3><div class="premios">${lista.filter(p => p.grupo === g).map(pinta).join('')}</div>`;
+  return `<h2>Premios · ${lista.filter(p => p.veces).length} de ${lista.length}</h2>${grupo('constancia', 'Por constancia')}${grupo('nota', 'Por nota')}
+    <p class="leyenda">Para la racha cuenta el examen hecho en su día. Los recuperados cuentan para la semana, el mes y las medallas.</p>
+    <div class="acciones"><div class="dentro"><button type="button" class="btn sec" data-acc="dia">Volver</button></div></div>`;
+}
+
+/* Hacer (o seguir) el de una fecha. Sin reloj: es para todos los días y se puede dejar a medias. */
+function hacerDia(f) {
+  const b = borradorDe(f), otro = Almacen.leer(BORRADOR, null);
+  if (!b && otro && otro.fecha !== f && borradorDe(otro.fecha) && !(dialogo && dialogo.tipo === 'pisar')) { dialogo = { tipo: 'pisar', f, otro: otro.fecha }; return pintar(); }
+  const preguntas = b ? b.ids.map(id => PORID.get(id)) : D.preguntasDe(BANCO, f);
+  nuevaSesion(preguntas, { examen: true, penalizacion: true, dia: { fecha: f, inicio: b && Number.isFinite(b.inicio) ? b.inicio : Date.now() } });
+  if (b) {
+    sesion.resp = b.resp.map((x, i) => (Number.isInteger(x) && x >= 0 && x < preguntas[i].opciones.length ? x : null));
+    sesion.idx = Math.max(0, Math.min(preguntas.length - 1, b.idx | 0)); pintar(); enfocar();
+  }
+}
+function verDia(f) {
+  const d = dias[f], pares = d.ids.map((id, i) => [PORID.get(id), d.resp[i]]).filter(([p]) => p);
+  const preguntas = pares.map(([p]) => p), resp = pares.map(([p, x]) => (x !== null && x >= 0 && x < p.opciones.length ? x : null));
+  /* la nota es la de aquel día, aunque después se haya corregido alguna pregunta */
+  sesion = { preguntas, resp, examen: true, penalizacion: true, registrada: true, dia: { fecha: f, visto: true }, resultado: Object.assign(L.puntuar(preguntas, resp, true), { nota: d.nota }) };
+  dialogo = null; ir('resultado');
+}
+function apuntarDia(s) {
+  const r = s.resultado, f = s.dia.fecha, cuando = D.cuandoCuenta(f, s.dia.inicio, Date.now());
+  dias[f] = { nota: r.nota, a: r.aciertos, f: r.fallos, b: r.blancos, ids: s.preguntas.map(p => p.id), resp: s.resp.slice(), cuando };
+  Almacen.escribir(DIAS_KEY, dias); Almacen.escribir(BORRADOR, null);
+  const lista = D.premios(dias, hoy());
+  s.dia.ganados = D.nuevos(lista, Almacen.leer(VISTOS, {}) || {});
+  Almacen.escribir(VISTOS, D.comoVistos(lista));
+}
+function cabeceraDia(s) {
+  const d = dias[s.dia.fecha], r = D.racha(dias, hoy()), m = D.medalla(s.resultado.nota), g = (s.dia.ganados || []).filter(p => p.veces === 1 || !D.MEDALLAS.some(q => q.id === p.id));   // la medalla de cada día ya sale debajo
+  if (s.dia.practica) return `<p class="nota-txt">Práctica del ${fechaLarga(s.dia.fecha)}. La nota que cuenta es la primera: <b>${D.dato2(d.nota)}</b>.</p>`;
+  return `${g.length ? `<div class="ganado" role="status"><b>${g.length === 1 ? '¡Premio!' : '¡Premios!'}</b>${g.map(p => `<p>${p.ico} ${p.nombre}${p.repite && p.veces > 1 ? ` (×${p.veces})` : ''}</p>`).join('')}</div>` : ''}
+    <p class="nota-txt">${m ? `${m.ico} Medalla de ${m.nombre.toLowerCase()}. ` : ''}${d.cuando !== s.dia.fecha ? 'Recuperado: cuenta para la semana y el mes, no para la racha.' : `Racha: 🔥 ${plural(r.actual, 'día', 'días')}.`}</p>`;
+}
+
+/* ---------- Copia de seguridad ----------
+   Todo vive en este móvil: si se cambia o se borran los datos del navegador, se pierde. */
+async function guardarCopia() {
+  const texto = JSON.stringify({ app: 'ope-tel', version: 1, fecha: hoy(), stats, marcadas: [...marcadas], dias, premios: Almacen.leer(VISTOS, {}) });
+  const nombre = `ope-tel-copia-${hoy()}.json`, blob = new Blob([texto], { type: 'application/json' });
+  try {
+    /* en el iPhone, con la app en la pantalla de inicio, descargar no siempre funciona: compartir sí */
+    const archivo = new File([blob], nombre, { type: 'application/json' });
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [archivo] })) { await navigator.share({ files: [archivo] }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const u = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = u; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000);
+  anunciar('Copia guardada');
+}
+function limpiarStats(x) {
+  const r = {};
+  if (x && typeof x === 'object') for (const id of Object.keys(x)) {
+    const q = x[id];
+    if (PORID.has(id) && q && ['vistas', 'aciertos', 'fallos', 'caja', 'proxima'].every(k => Number.isFinite(q[k]) && q[k] >= 0)) r[id] = { vistas: q.vistas, aciertos: q.aciertos, fallos: q.fallos, caja: Math.min(5, Math.floor(q.caja)), proxima: q.proxima, ultimoFallo: !!q.ultimoFallo };
+  }
+  return r;
+}
+async function leerCopia(archivo) {
+  let x = null;
+  try { if (archivo.size < 20e6) x = JSON.parse(await archivo.text()); } catch (e) { /* se avisa abajo */ }
+  if (!x || x.app !== 'ope-tel') { dialogo = { tipo: 'copia-mala' }; return pintar(); }
+  dialogo = { tipo: 'copia', fecha: D.valida(x.fecha) ? x.fecha : null, stats: limpiarStats(x.stats), dias: D.limpiar(x.dias), marcadas: (Array.isArray(x.marcadas) ? x.marcadas : []).filter(id => PORID.has(id)) };
+  pintar();
+}
+function ponerCopia(c) {
+  stats = c.stats; dias = c.dias; marcadas = new Set(c.marcadas);
+  guardarStats(); guardarMarcadas(); Almacen.escribir(DIAS_KEY, dias); Almacen.escribir(BORRADOR, null); Almacen.escribir(VISTOS, D.comoVistos(D.premios(dias, hoy())));
+  dialogo = null; anunciar('Copia recuperada'); pintar();
+}
+document.addEventListener('change', ev => {
+  if (ev.target.id === 'archivo-copia' && ev.target.files[0]) leerCopia(ev.target.files[0]);
+});
 
 function chip(acc, valor, txt, activo) {
   return `<button type="button" class="chip" data-acc="${acc}" data-v="${esc(valor)}" aria-pressed="${activo}">${esc(txt)}</button>`;
@@ -500,14 +681,15 @@ function vResultado() {
         ${bloqueExplicacion(p, e, false)}</div></details>`;
   }).join('') || '<p class="vacio">No hay preguntas que mostrar.</p>';
   const hayFallos = r.fallos + r.blancos > 0;
-  return `<h2>Resultado</h2>
+  return `<h2>${s.dia ? `Examen del ${fechaLarga(s.dia.fecha)}` : 'Resultado'}</h2>${s.dia ? cabeceraDia(s) : ''}
     <div class="panel"><div class="nota-grande">${r.nota.toFixed(2).replace('.', ',')}<small> / 10</small></div>
       <p class="nota-txt" style="text-align:center;margin:0">${s.penalizacion ? `Con penalización: ${r.aciertos} − ${r.descuento.toFixed(2).replace('.', ',')} = ${r.netas.toFixed(2).replace('.', ',')} netas` : 'Sin penalización'}${s.agotado ? ' · Tiempo agotado' : ''}</p>
       <div class="trio"><div class="cifra"><b class="ok">${r.aciertos}</b><span>aciertos</span></div><div class="cifra"><b class="mal">${r.fallos}</b><span>fallos</span></div><div class="cifra"><b>${r.blancos}</b><span>en blanco</span></div></div>
     </div>
     <div class="fila" style="margin-bottom:10px">${chip('res-filtro', '', 'Solo fallos y blancos', !!s.soloFalladas)}</div>
     ${lista}
-    <div class="acciones"><div class="dentro"><button type="button" class="btn sec" data-acc="inicio">Inicio</button>
+    ${s.dia ? `<button type="button" class="btn sec ancho" data-acc="dia-practicar" data-v="${s.dia.fecha}">Repetirlo para practicar</button>` : ''}
+    <div class="acciones"><div class="dentro">${s.dia ? '<button type="button" class="btn sec" data-acc="dia">Calendario</button>' : '<button type="button" class="btn sec" data-acc="inicio">Inicio</button>'}
       <button type="button" class="btn" data-acc="repetir-fallos" ${hayFallos ? '' : 'disabled'}>Repetir fallos</button></div></div>`;
 }
 
@@ -544,15 +726,24 @@ function vEstadisticas() {
   const conf = dialogo === null && cfg && cfg.confirmarBorrado;
   return `<h2>Estadísticas</h2><div class="panel">${barras}</div>
     <div class="panel"><p class="nota-txt" style="margin-top:0">Pendientes de repaso hoy: <b>${contarPendientes()}</b> · Marcadas: <b>${marcadas.size}</b></p>
-      <button type="button" class="btn peligro ancho" data-acc="borrar">${conf ? 'Pulsa otra vez para borrar todo' : 'Borrar mi progreso'}</button></div>
+      <button type="button" class="btn peligro ancho" data-acc="borrar">${conf ? 'Pulsa otra vez para borrar todo, también los exámenes del día' : 'Borrar mi progreso'}</button></div>
+    <div class="panel"><h3 style="margin-top:0">Copia de seguridad</h3><p class="nota-txt">Tu progreso, tu racha y tus premios están solo en este móvil. Guarda una copia de vez en cuando y tenla en otro sitio (tu correo, por ejemplo).</p>
+      <div class="fila"><button type="button" class="btn" style="flex:1" data-acc="copia-guardar">Guardar copia</button><button type="button" class="btn sec" style="flex:1" data-acc="copia-abrir">Recuperar copia</button></div>
+      <input type="file" id="archivo-copia" class="oculto" accept=".json,application/json" tabindex="-1" aria-hidden="true"></div>
     <div class="acciones"><div class="dentro"><button type="button" class="btn sec" data-acc="inicio">Inicio</button></div></div>`;
 }
 
 function vDialogo() {
   if (!dialogo) return '';
+  const cuadro = (t, txt, botones) => `<div class="velo"><div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><h2 id="dlg-t">${t}</h2><p>${txt}</p><div class="fila">${botones}</div></div></div>`;
+  const cerrar = t => `<button type="button" class="btn sec" data-acc="dlg-cerrar">${t}</button>`;
+  if (dialogo.tipo === 'recuperar') return cuadro(`Examen del ${fechaLarga(dialogo.f)}`, borradorDe(dialogo.f) ? 'Lo dejaste a medias. Si lo acabas ahora cuenta para la semana, el mes y las medallas, pero no para la racha.' : 'Es de un día pasado: cuenta para la semana, el mes y las medallas, pero no para la racha.', `${cerrar('Ahora no')}<button type="button" class="btn" data-acc="dia-hacer" data-v="${dialogo.f}">${borradorDe(dialogo.f) ? 'Seguirlo' : 'Hacerlo'}</button>`);
+  if (dialogo.tipo === 'pisar') return cuadro('Tienes otro a medias', `El examen del ${fechaLarga(dialogo.otro)} está sin entregar. Si empiezas este, lo contestado en aquel se pierde.`, `<button type="button" class="btn sec" data-acc="dia-hacer" data-v="${dialogo.otro}">Seguir el del ${fechaLarga(dialogo.otro)}</button><button type="button" class="btn" data-acc="dia-hacer" data-v="${dialogo.f}">Empezar este</button>`);
+  if (dialogo.tipo === 'copia-mala') return cuadro('Ese archivo no es una copia', 'Elige el archivo que guardaste con «Guardar copia». Tu progreso sigue como estaba.', cerrar('Entendido'));
+  if (dialogo.tipo === 'copia') return cuadro('¿Recuperar la copia?', `${dialogo.fecha ? `Es del ${fechaLarga(dialogo.fecha)}: ` : ''}${plural(Object.keys(dialogo.stats).length, 'pregunta vista', 'preguntas vistas')} y ${plural(Object.keys(dialogo.dias).length, 'examen del día', 'exámenes del día')}. <b>Sustituye</b> a lo que hay ahora en este móvil: ${plural(Object.keys(stats).length, 'pregunta vista', 'preguntas vistas')} y ${plural(Object.keys(dias).length, 'examen', 'exámenes')}.`, `${cerrar('Cancelar')}<button type="button" class="btn peligro" data-acc="copia-poner">Sustituir</button>`);
   if (dialogo.tipo === 'salir') {
     return `<div class="velo"><div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><h2 id="dlg-t">¿Salir del test?</h2>
-      <p>${sesion && sesion.examen ? 'El simulacro no se guardará.' : 'Las respuestas que ya has dado sí quedan guardadas en tus estadísticas.'}</p>
+      <p>${sesion && sesion.dia && !sesion.dia.practica ? 'Se guarda por donde vas: puedes seguirlo después.' : sesion && sesion.dia ? 'La práctica no se guardará.' : sesion && sesion.examen ? 'El simulacro no se guardará.' : 'Las respuestas que ya has dado sí quedan guardadas en tus estadísticas.'}</p>
       <div class="fila"><button type="button" class="btn sec" data-acc="dlg-seguir">Seguir</button><button type="button" class="btn peligro" data-acc="dlg-salir">Salir</button></div></div></div>`;
   }
   if (dialogo.tipo === 'indice') {
@@ -643,6 +834,7 @@ function entregar() {
     guardarStats();
   }
   s.resultado = L.puntuar(s.preguntas, s.resp, s.penalizacion);
+  if (s.dia && !s.dia.practica) apuntarDia(s);
   dialogo = null;
   // Sustituye la entrada del historial: «atrás» desde el resultado vuelve a inicio, no al test.
   pantalla = 'resultado';
@@ -690,6 +882,16 @@ document.addEventListener('click', ev => {
       aplicarEscala(); guardarPrefs(); anunciar(`Letra ${Math.round(ESCALAS[prefs.escala] * 100)}%`); return;
     case 'sonido':
       prefs.sonido = !prefs.sonido; guardarPrefs(); pintarBotonSonido(); if (prefs.sonido) pitar('ok'); return;
+    case 'dia': sesion = null; dialogo = null; mesVisto = null; return ir('dia');
+    case 'premios': return ir('premios');
+    case 'mes': { const [a, m] = mesVisto.split('-').map(Number), t = a * 12 + m - 1 + Number(v); mesVisto = `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; return pintar(); }
+    case 'dia-tocar': if (dias[v]) return verDia(v); if (v === hoy()) return hacerDia(v); dialogo = { tipo: 'recuperar', f: v }; return pintar();
+    case 'dia-ver': return verDia(v);
+    case 'dia-hacer': return dias[v] ? verDia(v) : hacerDia(v);
+    case 'dia-practicar': return nuevaSesion(dias[v].ids.map(id => PORID.get(id)).filter(Boolean), { examen: true, penalizacion: true, dia: { fecha: v, practica: true } });
+    case 'copia-guardar': guardarCopia(); return;
+    case 'copia-abrir': document.getElementById('archivo-copia').click(); return;
+    case 'copia-poner': return ponerCopia(dialogo);
     case 'cfg-libre': return abrirCfg('libre');
     case 'cfg-simulacro': return abrirCfg('simulacro');
     case 'cfg-tema': return abrirCfg('tema');
@@ -711,7 +913,7 @@ document.addEventListener('click', ev => {
     case 'estadisticas': cfg = { confirmarBorrado: false }; return ir('estadisticas');
     case 'borrar':
       if (!cfg || !cfg.confirmarBorrado) { cfg = { confirmarBorrado: true }; return pintar(); }
-      stats = {}; marcadas = new Set(); guardarStats(); guardarMarcadas(); cfg = { confirmarBorrado: false };
+      stats = {}; marcadas = new Set(); guardarStats(); guardarMarcadas(); dias = {}; Almacen.escribir(DIAS_KEY, dias); Almacen.escribir(BORRADOR, null); Almacen.escribir(VISTOS, {}); cfg = { confirmarBorrado: false };
       anunciar('Progreso borrado'); return pintar();
     case 'responder': return responder(Number(v));
     case 'siguiente':
@@ -778,6 +980,9 @@ window.addEventListener('popstate', () => {
   }
   sesion = null; pararReloj(); dialogo = null; pantalla = 'inicio'; pintar();
 });
+
+// La app se queda abierta de un día para otro: al volver, la tarjeta y el calendario son los de hoy.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !dialogo && (pantalla === 'inicio' || pantalla === 'dia')) pintar(); });
 
 aplicarEscala();
 pintarBotonSonido();
